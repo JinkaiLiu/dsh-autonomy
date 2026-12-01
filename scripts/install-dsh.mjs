@@ -17,8 +17,6 @@ const version = release.version
 console.log(`Testing DSH ${channel} at ${version}`)
 const pkg = JSON.parse(await readFile('package.json', 'utf8'))
 const roots = Object.keys(pkg.devDependencies).filter(name => name.startsWith('@deepseek-ai/dsh-'))
-// Newer ToolRuntime releases delegate to separately published executors. The
-// test composition must load the real native/PTC plugins for those releases.
 // Projection schemas must compile against the host's exact Zod API.
 const projectionPackage = await metadata('@deepseek-ai/dsh-session-projection', version)
 const zodVersion = projectionPackage.dependencies?.zod
@@ -26,9 +24,11 @@ if (!zodVersion) throw new Error(`DSH ${version} does not declare its projection
 pkg.dependencies.zod = zodVersion
 const toolPackage = await metadata('@deepseek-ai/dsh-tools', version)
 if (toolPackage.exports?.['./pipeline']) {
-  for (const name of ['@deepseek-ai/dsh-tool-executor-native', '@deepseek-ai/dsh-tool-executor-ptc']) {
-    if (!roots.includes(name)) roots.push(name)
-  }
+  // Follow the host composition when choosing between tool registries and executors.
+  const baseVersion = release.dependencies?.['@deepseek-ai/dsh-base']
+  const base = baseVersion ? await metadata('@deepseek-ai/dsh-base', baseVersion) : undefined
+  const kind = base?.dependencies?.['@deepseek-ai/dsh-tool-registry-native'] ? 'registry' : 'executor'
+  for (const mode of ['native', 'ptc']) roots.push(`@deepseek-ai/dsh-tool-${kind}-${mode}`)
 }
 const seen = new Set()
 let pending = roots

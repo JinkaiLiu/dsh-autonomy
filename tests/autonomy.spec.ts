@@ -27,14 +27,17 @@ const CONFIG: Config = {
 }
 
 const autonomyFibers = new WeakMap<Context, { dispose: () => Promise<void> }>()
-const batchTools = 'setExecutor' in ToolRuntime.prototype
+const registryTools = 'setRoot' in ToolRuntime.prototype
+const batchTools = registryTools || 'setExecutor' in ToolRuntime.prototype
+
+async function mountToolTransport(ctx: Context, mode: 'native' | 'ptc') {
+  const kind = registryTools ? 'registry' : 'executor'
+  await ctx.plugin(await import(`@deepseek-ai/dsh-tool-${kind}-${mode}`))
+}
 
 async function installTools(ctx: Context, mode: 'native' | 'ptc' = 'native') {
   await ctx.plugin(ToolRuntime, batchTools ? {} : { mode })
-  if (batchTools) {
-    const name = `@deepseek-ai/dsh-tool-executor-${mode}`
-    await ctx.plugin(await import(name))
-  }
+  if (batchTools) await mountToolTransport(ctx, mode)
 }
 
 function eventsOf(session: Session): readonly SessionEvent[] {
@@ -139,7 +142,7 @@ async function executeTool(ctx: Context, agent: Agent, name: string, args = {}, 
     const batch = await ctx.tools.execute({
       calls: [{ type: 'tool-call', id: callId(`call-${eventsOf(agent.session).length}`), name, arguments: JSON.stringify(args) }],
       agent,
-      toolSet,
+      ...(registryTools ? { toolStep: toolSet } : { toolSet }),
       signal: new AbortController().signal,
     })
     return batch.results[0].result
@@ -408,21 +411,33 @@ describe('Chat and Agent behavior', () => {
   it.skipIf(!batchTools)('preserves step admission and blocks calls admitted before switching to Chat', async () => {
     const ctx = await setup()
     const agent = await createAgent(ctx, 'admission')
-    agent.ctx.tools.register(defineTool({
+    const unregister = agent.ctx.tools.register(defineTool({
       name: 'conditional', description: 'A conditionally admitted tool.', parameters: {},
       output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
       execute: async () => 'conditional result',
     }), { when: () => true })
-    const admitted = await ctx.tools.resolve({ agent, modelSelection: { provider: 'test', model: 'test' }, signal: new AbortController().signal })
-    const request = () => ctx.systemPrompt.assemble({ agent, scope: agent, toolSet: admitted })
+    // Legacy batches resolve a disposable tool set. Registry batches capture entries for a model step.
+    const pipeline = '@deepseek-ai/dsh-tools/pipeline'
+    const admitted = registryTools
+      ? (await import(pipeline)).ToolStep.capture(ctx.tools, agent)
+      : await ctx.tools.resolve({ agent, modelSelection: { provider: 'test', model: 'test' }, signal: new AbortController().signal })
+    const request = () => ctx.systemPrompt.assemble({
+      agent, scope: agent, ...(registryTools ? { toolStep: admitted } : { toolSet: admitted }),
+    })
     expect((await request()).tools.map(tool => tool.name)).toContain('conditional')
     await command(ctx, agent, 'chat')
     expect((await request()).tools).toEqual([])
     expect((await executeTool(ctx, agent, 'conditional', {}, admitted)).isError).toBe(true)
     await command(ctx, agent, 'agent')
     expect((await executeTool(ctx, agent, 'conditional', {}, admitted)).isError).toBe(false)
-    admitted.dispose()
-    expect((await request()).tools).toEqual([])
+    if (registryTools) {
+      unregister()
+      const nextStep = (await import(pipeline)).ToolStep.capture(ctx.tools, agent)
+      expect(nextStep.declarations.map(tool => tool.name)).not.toContain('conditional')
+    } else {
+      admitted.dispose()
+      expect((await request()).tools).toEqual([])
+    }
     expect((await executeTool(ctx, agent, 'conditional', {}, admitted)).isError).toBe(true)
   })
 
@@ -441,8 +456,7 @@ describe('Chat and Agent behavior', () => {
     },
       release: async () => {},
     })
-    const name = '@deepseek-ai/dsh-tool-executor-ptc'
-    await agent.ctx.plugin(await import(name))
+    await mountToolTransport(agent.ctx, 'ptc')
     const request = await assembly(ctx, agent)
     expect(request.tools.map(tool => tool.name)).toEqual(['run_code'])
     expect(request.sections.some(section => section.name === 'tools:ptc-only')).toBe(true)
