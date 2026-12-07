@@ -24,9 +24,12 @@ if (!zodVersion) throw new Error(`DSH ${version} does not declare its projection
 pkg.dependencies.zod = zodVersion
 const toolPackage = await metadata('@deepseek-ai/dsh-tools', version)
 if (toolPackage.exports?.['./pipeline']) {
-  // Follow the host composition when choosing between tool registries and executors.
+  // Follow the host composition when choosing optional test plugins.
   const baseVersion = release.dependencies?.['@deepseek-ai/dsh-base']
   const base = baseVersion ? await metadata('@deepseek-ai/dsh-base', baseVersion) : undefined
+  if (base?.dependencies?.['@deepseek-ai/dsh-session-store']) {
+    roots.push('@deepseek-ai/dsh-session-store', '@deepseek-ai/dsh-session-data')
+  }
   const kind = base?.dependencies?.['@deepseek-ai/dsh-tool-registry-native'] ? 'registry' : 'executor'
   for (const mode of ['native', 'ptc']) roots.push(`@deepseek-ai/dsh-tool-${kind}-${mode}`)
 }
