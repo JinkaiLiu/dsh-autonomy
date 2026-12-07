@@ -3,12 +3,8 @@ import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry, { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
 import CommandRuntime, { CommandId } from '@deepseek-ai/dsh-commands'
 import { createUserMessage, type CallId } from '@deepseek-ai/dsh-llm'
-import SessionStore, {
-  Session,
-  SessionId,
-  type SessionEvent,
-  type UserMessage,
-} from '@deepseek-ai/dsh-session'
+import * as sessionApi from '@deepseek-ai/dsh-session'
+import { SessionId, type Session, type SessionEvent, type UserMessage } from '@deepseek-ai/dsh-session'
 import { createScope } from '@deepseek-ai/dsh-scope'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
@@ -40,6 +36,30 @@ async function installTools(ctx: Context, mode: 'native' | 'ptc' = 'native') {
   if (batchTools) await mountToolTransport(ctx, mode)
 }
 
+// DSH 0.2.3-alpha.4 moved the concrete store and in-memory data out of dsh-session.
+const splitSessionStore = !('Session' in sessionApi)
+
+async function installSessionStore(ctx: Context) {
+  const name = '@deepseek-ai/dsh-session-store'
+  await ctx.plugin(splitSessionStore ? (await import(name)).default : sessionApi.default)
+}
+
+async function createSession(ctx: Context, id: string, seed?: readonly SessionEvent[]): Promise<Session> {
+  const sessionId = SessionId(id)
+  let session: Session
+  if (splitSessionStore) {
+    const name = '@deepseek-ai/dsh-session-data'
+    const { ArraySessionData } = await import(name)
+    const log = sessionApi.checkSessionLog(sessionId, undefined, seed, undefined, 'snapshot')
+    session = ctx.sessions.prepare(new ArraySessionData(log), { mode: seed ? 'restore' : 'create' })
+  } else {
+    session = sessionApi.Session.create(sessionId, seed)
+  }
+  ctx.sessions.enter(session)
+  ctx.sessions.announce(session)
+  return session
+}
+
 function eventsOf(session: Session): readonly SessionEvent[] {
   const compatible = session as Session & {
     readonly events?: readonly SessionEvent[]
@@ -54,7 +74,7 @@ function callId(value: string): CallId {
 
 async function setup(config: Partial<Config> | null = CONFIG): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
+  await installSessionStore(ctx)
   // Newer DSH loads SystemPrompt only after the projection registry is available.
   await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
@@ -83,11 +103,7 @@ async function createAgent(
   id: string,
   seed?: readonly SessionEvent[],
 ): Promise<Agent> {
-  const session = Session.create(SessionId(id), seed)
-  // Real stores publish session/event; detached sessions cannot drive the
-  // eager projection registry used by the legacy API family.
-  ctx.sessions.enter(session)
-  ctx.sessions.announce(session)
+  const session = await createSession(ctx, id, seed)
   const agent = {
     id: SessionId(id),
     session,
@@ -161,8 +177,10 @@ async function executeProbe(ctx: Context, agent: Agent) {
 }
 
 describe('foldAutonomyMode', () => {
-  it('uses the fallback and commits only successfully completed commands', () => {
-    const session = Session.create(SessionId('fold'))
+  it('uses the fallback and commits only successfully completed commands', async () => {
+    const ctx = new Context()
+    await installSessionStore(ctx)
+    const session = await createSession(ctx, 'fold')
     expect(foldAutonomyMode(eventsOf(session))).toBe('agent')
     expect(foldAutonomyMode(eventsOf(session), 'chat')).toBe('chat')
     session.append('command/run', {
@@ -484,7 +502,7 @@ describe('Chat and Agent behavior', () => {
 
   it('instruments agents that already exist when the plugin loads', async () => {
     const ctx = new Context()
-    await ctx.plugin(SessionStore)
+    await installSessionStore(ctx)
     await ctx.plugin(SessionProjections)
     await ctx.plugin(SystemPrompt)
     await installTools(ctx)
