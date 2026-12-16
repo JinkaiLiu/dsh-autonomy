@@ -92,7 +92,9 @@ Changing `defaultMode` keeps existing sessions' saved selections. Customizing th
 
 ## Compatibility
 
-For `dsh-autonomy 0.1.6`, the development baseline is DSH `0.2.0-rc.2`; the supported newer releases include DSH `0.2.1-rc.5`, `0.2.2-alpha.2`, and `0.2.2-alpha.3`, alongside the previously tested API families. The package declares its supported DSH versions through `engines.dsh`. See the [changelog](CHANGELOG.md) for release verification.
+Use `dsh-autonomy 0.1.7` for DSH 0.3.0-rc.2 and rc.3. DSH 0.3 requires Node.js 24.22.3+ in the 24.x line or 26.13.1+. Earlier supported DSH versions are listed in the [changelog](CHANGELOG.md).
+
+DSH 0.3 also offers a built-in Chat mode. To switch between discussion and tool use in the same session, start in DSH's Standard mode. Selecting Agent in this plugin restores the tools allowed by the host and the session's permissions.
 
 <details>
 <summary>Earlier DSH releases covered by CI</summary>

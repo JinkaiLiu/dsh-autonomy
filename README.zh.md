@@ -92,7 +92,9 @@ Chat 省去了工具定义和自主工具循环，可以减少部分 token 消�
 
 ## 兼容性
 
-`dsh-autonomy 0.1.6` 以 DSH `0.2.0-rc.2` 为开发基线，新增支持 DSH `0.2.1-rc.5`、`0.2.2-alpha.2` 和 `0.2.2-alpha.3`，并保留此前已验证版本的兼容性。包中通过 `engines.dsh` 声明支持的 DSH 版本。各版本的验证记录见[更新日志](CHANGELOG.md)。
+`dsh-autonomy 0.1.7` 支持 DSH 0.3.0-rc.2 和 rc.3。DSH 0.3 需要 Node.js 24.22.3 及以上的 24.x 版本，或 26.13.1 及以上版本。此前适配的 DSH 版本见[更新日志](CHANGELOG.md)。
+
+DSH 0.3 自带聊天模式。如果想在同一会话中随时切换讨论和执行，请用 DSH 的标准模式开始会话。插件切回 Agent 时，工具可用范围由宿主和当前会话权限决定。
 
 <details>
 <summary>CI 覆盖的早期 DSH 版本</summary>
