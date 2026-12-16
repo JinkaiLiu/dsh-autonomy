@@ -38,8 +38,15 @@ async function installTools(ctx: Context, mode: 'native' | 'ptc' = 'native') {
 
 // DSH 0.2.3-alpha.4 moved the concrete store and in-memory data out of dsh-session.
 const splitSessionStore = !('Session' in sessionApi)
+const needsSessionData = SessionProjections.inject?.includes('sessionData')
 
 async function installSessionStore(ctx: Context) {
+  if (needsSessionData) {
+    // DSH 0.3 drives projection state through sessionData, even for in-memory logs.
+    const dataPackage = '@deepseek-ai/dsh-session-data'
+    const { SessionDataService } = await import(dataPackage)
+    await ctx.plugin(SessionDataService)
+  }
   const name = '@deepseek-ai/dsh-session-store'
   await ctx.plugin(splitSessionStore ? (await import(name)).default : sessionApi.default)
 }
@@ -51,7 +58,8 @@ async function createSession(ctx: Context, id: string, seed?: readonly SessionEv
     const name = '@deepseek-ai/dsh-session-data'
     const { ArraySessionData } = await import(name)
     const log = sessionApi.checkSessionLog(sessionId, undefined, seed, undefined, 'snapshot')
-    session = ctx.sessions.prepare(new ArraySessionData(log), { mode: seed ? 'restore' : 'create' })
+    const data = needsSessionData ? new ArraySessionData(log, ctx.sessionData) : new ArraySessionData(log)
+    session = ctx.sessions.prepare(data, { mode: seed ? 'restore' : 'create' })
   } else {
     session = sessionApi.Session.create(sessionId, seed)
   }

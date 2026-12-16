@@ -2,9 +2,13 @@
 
 All notable changes to `dsh-autonomy` are documented here.
 
-## Unreleased
+## 0.1.7 - 2026-12-16
 
 ### Fixed
+
+- Allow installation on DSH 0.3.0 prereleases, including rc.2 and rc.3.
+  The previous host version range caused the plugin manager to reject the package (#12).
+- Support React 19 alongside React 18 in the Web client peer requirements.
 
 - Update Zod to `4.6.6` for DSH `0.2.2-rc.2` / `0.2.2-rc.3`, whose
   projection schemas require the newer validation API.
@@ -13,7 +17,8 @@ All notable changes to `dsh-autonomy` are documented here.
 
 ### Changed
 
-- Add pinned CI coverage for DSH `0.2.2-rc.1`, `0.2.2-rc.2`, and `0.2.2-rc.3`.
+- Extend CI through DSH 0.3.0-rc.3, including the split session store,
+  projection state service, and Native/PTC tool registries.
 
 ## 0.1.6 - 2026-11-03
 
