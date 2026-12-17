@@ -39,7 +39,10 @@ export interface AutonomyClientContext {
 
 /** Stable slot surface shared by the legacy runtime and current Session Controller. */
 export interface AutonomyToggleProps extends AutonomyToggleInjected {
-  useProjection: (key: 'autonomy') => AutonomyProjection | undefined
+  useProjection: {
+    (key: 'autonomy'): AutonomyProjection | undefined
+    (key: 'agentPreset'): string | null | undefined
+  }
 }
 
 const styles: Record<string, CSSProperties> = {
@@ -94,9 +97,15 @@ const styles: Record<string, CSSProperties> = {
   },
 }
 
-/** Always-visible segmented control over the host-folded autonomy projection. */
+/** DSH's native Chat preset cannot switch to workspace tools mid-session. */
 export function AutonomyToggle({ useProjection, setMode }: AutonomyToggleProps) {
   const projection = useProjection('autonomy')
+  const preset = useProjection('agentPreset')
+  if (projection === undefined || preset === 'chat') return null
+  return <ModeSwitch selected={projection.mode} setMode={setMode} />
+}
+
+function ModeSwitch({ selected, setMode }: AutonomyToggleInjected & { selected: AutonomyMode }) {
   const [submitting, setSubmitting] = useState<AutonomyMode | null>(null)
   const [error, setError] = useState<string | null>(null)
   const alive = useRef(true)
@@ -105,9 +114,6 @@ export function AutonomyToggle({ useProjection, setMode }: AutonomyToggleProps) 
     alive.current = true
     return () => { alive.current = false }
   }, [])
-
-  if (projection === undefined) return null
-  const selected = projection.mode
 
   const choose = (mode: AutonomyMode): void => {
     if (mode === selected || submitting !== null) return
@@ -145,8 +151,8 @@ export function AutonomyToggle({ useProjection, setMode }: AutonomyToggleProps) 
               }}
               aria-pressed={active}
               title={mode === 'chat'
-                ? 'Chat: keep this session context and block further tool calls. An action already in progress is not cancelled; use Stop to end it.'
-                : 'Agent: restore the full DeepSeek Harness agent loop'}
+                ? 'Chat: allow web search and link reading when available. Block other new tool calls. Use Stop to cancel ongoing work.'
+                : 'Agent: use the tools allowed by this DSH preset and its permissions.'}
               disabled={submitting !== null}
               onClick={() => { choose(mode) }}
             >

@@ -242,7 +242,7 @@ describe('Chat and Agent behavior', () => {
     expect((await executeProbe(ctx, agent)).isError).toBe(false)
   })
 
-  it('removes tool schemas and rejects tool execution in Chat mode', async () => {
+  it('answers without tools when neither web tool is available', async () => {
     const ctx = await setup()
     const agent = await createAgent(ctx, 'chat')
 
@@ -257,6 +257,55 @@ describe('Chat and Agent behavior', () => {
     const result = await executeProbe(ctx, agent)
     expect(result.isError).toBe(true)
     expect(result.content).toEqual([{ type: 'text', text: `Error: ${DEFAULT_DENY_MESSAGE}` }])
+  })
+
+  it('keeps only web tools in Chat, including preset-local tools, and restores Agent', async () => {
+    const ctx = await setup()
+    const agent = await createAgent(ctx, 'web-chat')
+    const calls: string[] = []
+    const register = (owner: Context, name: string) => owner.tools.register(defineTool({
+      name, description: 'Test tool', parameters: {},
+      output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+      execute: async () => { calls.push(name); return 'ok' },
+    }))
+    register(ctx, 'web_search')
+    register(agent.ctx, 'web_fetch')
+    const blocked = ['read_file', 'apply_patch', 'shell', 'web_search_extra']
+    for (const name of blocked) register(agent.ctx, name)
+    const original = await assembly(ctx, agent)
+    await command(ctx, agent, 'chat')
+    const web = ['web_fetch', 'web_search']
+    expect((await assembly(ctx, agent)).tools.map(tool => tool.name).sort()).toEqual(web)
+    for (const name of web) expect((await executeTool(ctx, agent, name)).isError).toBe(false)
+    for (const name of blocked) expect((await executeTool(ctx, agent, name)).isError).toBe(true)
+    expect(calls).toEqual(web)
+    await command(ctx, agent, 'agent')
+    expect((await assembly(ctx, agent)).tools).toEqual(original.tools)
+    expect((await executeTool(ctx, agent, 'shell')).isError).toBe(false)
+  })
+
+  it('tracks late web tools without bypassing a host restriction or another guard', async () => {
+    const ctx = await setup({ ...CONFIG, defaultMode: 'chat' })
+    const agent = await createAgent(ctx, 'web-late')
+    const register = (name: string) => ctx.tools.register(defineTool({
+      name, description: 'Test tool', parameters: {},
+      output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+      execute: async () => 'ok',
+    }))
+    const removeFetch = register('web_fetch')
+    await boundary(ctx, agent)
+    expect((await assembly(ctx, agent)).tools.map(t => t.name)).toEqual(['web_fetch'])
+    register('web_search')
+    const restore = agent.ctx.tools.restrict({ deny: ['web_search'] })
+    await boundary(ctx, agent)
+    expect((await assembly(ctx, agent)).tools.map(t => t.name)).toEqual(['web_fetch'])
+    expect((await executeTool(ctx, agent, 'web_search')).isError).toBe(true)
+    removeFetch()
+    restore()
+    await boundary(ctx, agent)
+    expect((await assembly(ctx, agent)).tools.map(t => t.name)).toEqual(['web_search'])
+    agent.ctx.tools.guard(({ name }) => name === 'web_search' ? 'Host policy' : undefined)
+    expect((await executeTool(ctx, agent, 'web_search')).isError).toBe(true)
   })
 
   it('restores the original tool surface and execution in Agent mode', async () => {
