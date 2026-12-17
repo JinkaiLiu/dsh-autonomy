@@ -5,7 +5,7 @@
 
 [English](README.md) | 简体中文
 
-`dsh-autonomy` 是 DeepSeek Harness（DSH）的插件，用于在同一会话中调整模型的工具访问权限。在 DSH 标准模式下，可通过输入框上方的按钮或 `/autonomy` 命令在 **Chat** 和 **Agent** 之间切换。使用 Chat 讨论方案时，插件会拦截新的文件读写和命令执行请求。切换到 Agent 后，模型可以在 DSH 原有权限范围内按讨论方案修改代码、运行测试。切换时保留对话历史和未发送的草稿，当前模型和会话预设保持不变。
+`dsh-autonomy` 是 DeepSeek Harness（DSH）的插件，用于在同一会话中调整模型的工具访问权限。在 DSH 标准模式下，可通过输入框上方的按钮或 `/autonomy` 命令在 **Chat** 和 **Agent** 之间切换。使用 Chat 讨论方案时，模型可按需搜索网页、阅读链接，插件会拦截新的文件读写和命令执行请求。切换到 Agent 后，模型可以在 DSH 原有权限范围内按讨论方案修改代码、运行测试。切换时保留对话历史和未发送的草稿，当前模型和会话预设保持不变。
 
 ## 与 DSH 内置模式的区别
 
@@ -13,15 +13,15 @@
 
 | 功能 | 内置聊天模式 | 标准模式 | 标准模式 + 插件 |
 | --- | --- | --- | --- |
-| 联网搜索与网页读取 | 支持 | 支持 | Agent 支持，Chat 需使用开发版 |
+| 联网搜索与网页读取 | 支持 | 支持 | Chat 和 Agent 均支持 |
 | 文件读写与命令执行 | 禁用 | 受 DSH 权限限制 | Chat 禁用，Agent 沿用 DSH 权限 |
 | 会话内切换 Chat 和 Agent | 不支持 | 不支持 | 支持，预设仍为标准模式 |
 
-npm 发布版 `0.1.7` 在 Chat 下禁用所有工具。[开发版](#从源码安装开发版)允许 Chat 使用 DSH 提供的联网工具，并在内置聊天模式下隐藏切换按钮。该变化也适用于已保存的 Chat 会话，升级前请检查 DSH 的联网设置。
+**从 0.1.x 升级**　自 `0.2.0` 起，Chat 允许使用 DSH 提供的搜索和网页读取工具，已保存的 Chat 会话也适用。搜索词和网址可能发送给外部服务。升级前请检查 DSH 的联网设置。
 
 ### 依赖升级示例
 
-1. **Chat**　根据会话中提供的迁移指南，分析可能影响项目的变更。
+1. **Chat**　查阅依赖库的迁移指南，分析可能影响项目的变更。
 2. **Agent**　检查受影响的调用点，修改代码并运行测试。
 3. **Chat**　根据已有的测试结果评估升级风险。
 
@@ -33,10 +33,10 @@ npm 发布版 `0.1.7` 在 Chat 下禁用所有工具。[开发版](#从源码安
 
 ## 快速开始
 
-先配置好 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)，并确认 Node.js 版本符合[当前 DSH 的要求](#兼容性)。以下命令会将 **npm 发布版**安装到 Web profile，然后启动 DSH Web。
+先配置好 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)，并确认 Node.js 版本符合[当前 DSH 的要求](#兼容性)。以下命令会在 Web profile 中安装或更新插件，然后启动 DSH Web。
 
 ```sh
-npx @deepseek-ai/dsh plugin --profile web add dsh-autonomy
+npx @deepseek-ai/dsh plugin --profile web add dsh-autonomy@latest
 npx @deepseek-ai/dsh web
 ```
 
@@ -53,7 +53,8 @@ npx @deepseek-ai/dsh web
 
 切换到 Chat 后，新的限制适用于尚未通过执行检查的工具调用。已开始的操作可能继续执行，已有修改不会回滚。如需取消当前回合，请使用 DSH 的 **Stop** 按钮。
 
-### 从源码安装开发版
+<details>
+<summary>从本地源码安装（可选）</summary>
 
 需要 pnpm `11.7.0`。将 `/absolute/path/to/dsh-autonomy` 替换为克隆后的项目目录绝对路径。
 
@@ -66,9 +67,11 @@ npx @deepseek-ai/dsh plugin --profile web add /absolute/path/to/dsh-autonomy
 npx @deepseek-ai/dsh web
 ```
 
+</details>
+
 ## 工作原理
 
-开发版的 Chat 仅允许 `web_search` 和 `web_fetch`。插件从模型请求中移除其他工具的定义，并在执行时拦截对这些工具的调用，包括 `run_code`。如果 DSH 未提供联网工具，模型仍可基于已有上下文回答。
+Chat 仅允许 `web_search` 和 `web_fetch`。插件从模型请求中移除其他工具的定义，并在执行时拦截对这些工具的调用，包括 `run_code`。如果 DSH 未提供联网工具，模型仍可基于已有上下文回答。
 
 Agent 模式恢复 DSH 原有的工具访问和自动执行流程。两种模式都遵循 DSH 现有的沙箱和权限策略。
 
@@ -96,16 +99,16 @@ Agent 模式恢复 DSH 原有的工具访问和自动执行流程。两种模式
 
 ## 兼容性
 
-插件要求 Node.js `^22.19.0 || >=24.0.0`。DSH 0.3 对 Node.js 的要求更高，请使用 24.22.3 及以上的 24.x 版本，或 26.13.1 及以上版本。`dsh-autonomy 0.1.7` 和开发版均支持 DSH 0.3.0-rc.2 和 rc.3。此前适配的 DSH 版本见[更新日志](CHANGELOG.md)。
+插件要求 Node.js `^22.19.0 || >=24.0.0`。DSH 0.3 对 Node.js 的要求更高，请使用 24.22.3 及以上的 24.x 版本，或 26.13.1 及以上版本。`dsh-autonomy 0.2.0` 支持 DSH 0.3.0-rc.2 和 rc.3。此前适配的 DSH 版本见[更新日志](CHANGELOG.md)。
 
-内置聊天模式下，`/autonomy agent` 无法启用工作区工具。如果会话已开始，需要新建标准模式会话才能使用这些工具。
+DSH 使用内置聊天模式时，插件会隐藏切换按钮，`/autonomy agent` 也无法启用工作区工具。如果会话已开始，需要新建标准模式会话才能使用这些工具。
 
 <details>
-<summary>开发版在两种预设下的界面</summary>
+<summary>DSH Web 两种预设下的界面</summary>
 
 | 标准模式，显示切换按钮 | 内置聊天模式，隐藏切换按钮 |
 | --- | --- |
-| ![标准模式下选中 Chat](.github/assets/standard-chat.png) | ![内置聊天模式下的输入框](.github/assets/native-chat.png) |
+| ![标准模式下选中 Chat](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/main/.github/assets/standard-chat.png) | ![内置聊天模式下的输入框](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/main/.github/assets/native-chat.png) |
 
 </details>
 
@@ -126,7 +129,7 @@ Agent 模式恢复 DSH 原有的工具访问和自动执行流程。两种模式
 | 现象 | 排查方法 |
 | --- | --- |
 | 没有出现切换控件 | 确认使用的是标准模式，且插件已安装到 `web` profile。重启 DSH Web 后刷新浏览器。 |
-| Chat 无法搜索或读取链接 | 确认已使用支持联网的插件版本，检查 DSH 的搜索和网页读取服务、凭据及预设。只提供代码执行工具的预设无法在 Chat 中联网。 |
+| Chat 无法搜索或读取链接 | 确认插件版本为 0.2.0 或更高，并检查 DSH 的搜索和网页读取服务、凭据及预设。只提供代码执行工具的预设无法在 Chat 中联网。 |
 | `unknown command: /autonomy` | 浏览器控件已加载，但服务端插件未加载。停止旧 DSH 进程，再用相同 profile 启动。 |
 | 默认端口被占用 | 停止旧进程，或使用 `npx @deepseek-ai/dsh web --port 3081` 更换端口。 |
 | 从 GitHub 源码安装时要求构建授权 | 在对应 profile 中允许本包的 `prepare` 脚本，或改用已构建好的 npm 版本。 |
