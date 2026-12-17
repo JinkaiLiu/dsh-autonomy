@@ -5,7 +5,7 @@
 
 English | [简体中文](README.zh.md)
 
-`dsh-autonomy` is a DeepSeek Harness (DSH) plugin for controlling tool access within a session. **Chat** blocks new requests to read or write files and run commands. **Agent** restores access to the tools DSH permits.
+`dsh-autonomy` is a DeepSeek Harness (DSH) plugin for controlling which tools the model can use within a session. In Standard mode, use the buttons above the input or the `/autonomy` command to switch between **Chat** and **Agent**. Chat blocks new requests to read or write files and run commands while you discuss a plan. Switching to Agent lets the model implement that plan and run tests within DSH's existing permissions. Switching preserves the conversation history, unsent draft, model and session preset.
 
 ## How the plugin works with DSH presets
 

@@ -5,7 +5,7 @@
 
 [English](README.md) | 简体中文
 
-`dsh-autonomy` 是 DeepSeek Harness（DSH）的插件，用于在同一会话中控制模型可以调用哪些工具。切换到 **Chat** 时，插件会拦截新的文件读写和命令执行请求。切换到 **Agent** 时，模型可以使用 DSH 原本允许的工具。
+`dsh-autonomy` 是 DeepSeek Harness（DSH）的插件，用于在同一会话中调整模型的工具访问权限。在 DSH 标准模式下，可通过输入框上方的按钮或 `/autonomy` 命令在 **Chat** 和 **Agent** 之间切换。使用 Chat 讨论方案时，插件会拦截新的文件读写和命令执行请求。切换到 Agent 后，模型可以在 DSH 原有权限范围内按讨论方案修改代码、运行测试。切换时保留对话历史和未发送的草稿，当前模型和会话预设保持不变。
 
 ## 与 DSH 内置模式的区别
 
