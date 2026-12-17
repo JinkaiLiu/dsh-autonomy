@@ -23,6 +23,6 @@ Particularly relevant findings include exposing tools outside the Chat allowlist
 
 ## Scope reminder
 
-The development branch allows tools named `web_search` and `web_fetch` in Chat. Version 0.1.7 allows neither. DSH controls the implementations, credentials and network destinations. Only install trusted plugins and providers. The allowlist checks tool names and cannot verify what a replacement implementation does.
+Starting with 0.2.0, Chat allows tools named `web_search` and `web_fetch`, including in saved sessions. Earlier releases blocked all tools in Chat. DSH controls the implementations, credentials and network destinations. Only install trusted plugins and providers. The allowlist checks tool names and cannot verify what a replacement implementation does.
 
 DSH plugins run inside the DSH process. This plugin can restrict calls passing through the DSH tool runtime, but it is not an operating-system sandbox and cannot undo work that already started. Reports about the upstream sandbox or provider behavior should be filed with the corresponding upstream project unless `dsh-autonomy` changes that behavior.

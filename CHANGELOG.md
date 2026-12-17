@@ -2,11 +2,14 @@
 
 All notable changes to `dsh-autonomy` are documented here.
 
-## Unreleased
+## 0.2.0 - 2026-12-17
+
+### Changed
 
 - Chat can now use DSH's web search and link reading tools, including in
   previously saved Chat sessions. Review DSH's web settings before upgrading.
-  Chat still blocks other new tool calls.
+  Chat still blocks other new tool calls. Search terms and URLs may reach
+  external services. Web tool availability depends on the DSH configuration.
 - The Web switch hides when DSH's built-in Chat preset is selected.
   Start in Standard mode to switch between Chat and Agent in one session.
 

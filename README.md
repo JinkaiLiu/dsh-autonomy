@@ -5,7 +5,7 @@
 
 English | [简体中文](README.zh.md)
 
-`dsh-autonomy` is a DeepSeek Harness (DSH) plugin for controlling which tools the model can use within a session. In Standard mode, use the buttons above the input or the `/autonomy` command to switch between **Chat** and **Agent**. Chat blocks new requests to read or write files and run commands while you discuss a plan. Switching to Agent lets the model implement that plan and run tests within DSH's existing permissions. Switching preserves the conversation history, unsent draft, model and session preset.
+`dsh-autonomy` is a DeepSeek Harness (DSH) plugin for controlling which tools the model can use within a session. In Standard mode, use the buttons above the input or the `/autonomy` command to switch between **Chat** and **Agent**. In Chat, the model can search the web and read links while you discuss a plan. The plugin blocks new requests to read or write files and run commands. Switching to Agent lets the model implement that plan and run tests within DSH's existing permissions. Switching preserves the conversation history, unsent draft, model and session preset.
 
 ## How the plugin works with DSH presets
 
@@ -13,15 +13,15 @@ In DSH 0.3, the preset cannot change after the session starts. The [built-in Cha
 
 | Capability | Built-in Chat | Standard | Standard with plugin |
 | --- | --- | --- | --- |
-| Web search and page retrieval | Supported | Supported | Agent in both builds, Chat in the development build only |
+| Web search and page retrieval | Supported | Supported | Available in Chat and Agent |
 | File access and command execution | Disabled | Subject to DSH permissions | Disabled in Chat, subject to DSH permissions in Agent |
 | Switch between Chat and Agent within a session | No | No | Yes, with the Standard preset unchanged |
 
-The npm release (`0.1.7`) disables all tools in Chat. The [development build](#install-the-development-build) allows Chat to use the web tools DSH provides and hides the switch in the built-in Chat preset. Review DSH's web settings before upgrading, as the change also applies to saved Chat sessions.
+**Upgrading from 0.1.x** — Starting with `0.2.0`, Chat can use the web search and fetch tools DSH provides, including in saved Chat sessions. Search terms and URLs may reach external services. Review DSH's web settings before upgrading.
 
 ### Dependency upgrade example
 
-1. **Chat** — Review the migration guide provided in the conversation and identify potentially breaking changes.
+1. **Chat** — Read the linked migration guide and identify potentially breaking changes.
 2. **Agent** — Check affected call sites, update the code and run the tests.
 3. **Chat** — Assess the upgrade risk based on the test results already in the conversation.
 
@@ -33,10 +33,10 @@ Switching preserves the conversation history and any unsent draft.
 
 ## Quick start
 
-Set up [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) and check [the Node.js requirements for your DSH version](#compatibility). These commands install the **npm release** into the Web profile and start DSH Web.
+Set up [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) and check [the Node.js requirements for your DSH version](#compatibility). These commands install or update the plugin in the Web profile and start DSH Web.
 
 ```sh
-npx @deepseek-ai/dsh plugin --profile web add dsh-autonomy
+npx @deepseek-ai/dsh plugin --profile web add dsh-autonomy@latest
 npx @deepseek-ai/dsh web
 ```
 
@@ -53,7 +53,8 @@ The plugin saves the mode per session. The selection persists across page refres
 
 Switching to Chat applies the new restrictions to tool calls that have yet to pass the execution check. Operations already underway may continue, and previous changes remain in place. Use **Stop** in DSH to cancel the current turn.
 
-### Install the development build
+<details>
+<summary>Optional installation from a local checkout</summary>
 
 Requires pnpm `11.7.0`. Replace `/absolute/path/to/dsh-autonomy` with the path to your cloned directory.
 
@@ -66,9 +67,11 @@ npx @deepseek-ai/dsh plugin --profile web add /absolute/path/to/dsh-autonomy
 npx @deepseek-ai/dsh web
 ```
 
+</details>
+
 ## How it works
 
-In the development build, Chat allows only `web_search` and `web_fetch`. The plugin removes all other tool definitions from model requests and blocks calls to those tools at execution time, including calls to `run_code`. If DSH provides neither web tool, the model can still answer from existing context.
+Chat allows only `web_search` and `web_fetch`. The plugin removes all other tool definitions from model requests and blocks calls to those tools at execution time, including calls to `run_code`. If DSH provides neither web tool, the model can still answer from existing context.
 
 Agent mode restores DSH's usual tool access and agent loop. DSH's sandbox and permission policies continue to apply in both modes.
 
@@ -96,16 +99,16 @@ Changing `defaultMode` keeps existing sessions' saved selections. Customizing th
 
 ## Compatibility
 
-The plugin requires Node.js `^22.19.0 || >=24.0.0`. DSH 0.3 has stricter requirements, so use Node.js 24.22.3+ in the 24.x line or 26.13.1+. Both `dsh-autonomy 0.1.7` and the development build support DSH 0.3.0-rc.2 and rc.3. See the [changelog](CHANGELOG.md) for earlier releases.
+The plugin requires Node.js `^22.19.0 || >=24.0.0`. DSH 0.3 has stricter requirements, so use Node.js 24.22.3+ in the 24.x line or 26.13.1+. `dsh-autonomy 0.2.0` supports DSH 0.3.0-rc.2 and rc.3. See the [changelog](CHANGELOG.md) for earlier releases.
 
-The `/autonomy agent` command cannot enable workspace tools in the built-in Chat preset. Once a Chat session has started, access to those tools requires a new Standard session.
+In DSH's built-in Chat preset, the plugin hides the switch and `/autonomy agent` cannot enable workspace tools. Once a Chat session has started, access to those tools requires a new Standard session.
 
 <details>
-<summary>DSH Web with the development build</summary>
+<summary>DSH Web with each preset</summary>
 
 | Standard preset with the switch | Built-in Chat preset without the switch |
 | --- | --- |
-| ![Chat selected in Standard mode](.github/assets/standard-chat.png) | ![Input in the built-in Chat preset](.github/assets/native-chat.png) |
+| ![Chat selected in Standard mode](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/main/.github/assets/standard-chat.png) | ![Input in the built-in Chat preset](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/main/.github/assets/native-chat.png) |
 
 </details>
 
@@ -126,7 +129,7 @@ Scheduled CI also checks the exact versions published under DSH's `latest`, `nex
 | Symptom | What to check |
 | --- | --- |
 | The switch is missing | Check that you are in Standard mode and installed into the `web` profile. Restart DSH Web and refresh the browser. |
-| Chat cannot search or read a link | Check the plugin version and DSH's search and fetch providers, credentials and preset. Presets that expose only code execution cannot browse in Chat. |
+| Chat cannot search or read a link | Check that you have version 0.2.0 or later and verify DSH's search and fetch providers, credentials and preset. Presets that expose only code execution cannot browse in Chat. |
 | `unknown command: /autonomy` | The browser control loaded but the host plugin did not. Stop old DSH processes and restart the same profile. |
 | The default port is occupied | Stop the older process or use `npx @deepseek-ai/dsh web --port 3081`. |
 | A GitHub-source install asks for build approval | Allow the package's `prepare` script in that profile, or install the prebuilt npm release. |
