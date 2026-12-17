@@ -5,51 +5,55 @@
 
 [English](README.md) | 简体中文
 
-**先查资料，再动手改代码。一个会话就够了。**
+`dsh-autonomy` 是 DeepSeek Harness（DSH）的插件，用于在同一会话中调整模型的工具访问权限。在 DSH 标准模式下，可通过输入框上方的按钮或 `/autonomy` 命令在 **Chat** 和 **Agent** 之间切换。使用 Chat 讨论方案时，插件会拦截新的文件读写和命令执行请求。切换到 Agent 后，模型可以在 DSH 原有权限范围内按讨论方案修改代码、运行测试。切换时保留对话历史和未发送的草稿，当前模型和会话预设保持不变。
 
-在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的**标准模式**中，用 **Chat** 查文档、读链接、讨论方案。想好后点 **Agent**，说一句「按刚才的方案改吧」。想再讨论，随时切回 Chat，无需重新交代背景。
+## 与 DSH 内置模式的区别
 
-> **开发版说明**　npm 上的 0.1.7 仍会在 Chat 中禁止所有工具。此分支允许 Chat 按需联网，也适用于之前保存为 Chat 的会话。安装前请检查 DSH 的联网设置。
+在 DSH 0.3 中，会话开始后无法更改预设。[内置聊天模式](https://deepseek-harness.github.io/deepseek-harness/guide/deepseek-chat-import#聊天模式)适合对话和查阅资料。如果还需要在同一会话中修改代码或运行测试，可以选择标准模式，通过插件在讨论阶段限制工具访问，执行时再恢复。
+
+| 功能 | 内置聊天模式 | 标准模式 | 标准模式 + 插件 |
+| --- | --- | --- | --- |
+| 联网搜索与网页读取 | 支持 | 支持 | Agent 支持，Chat 需使用开发版 |
+| 文件读写与命令执行 | 禁用 | 受 DSH 权限限制 | Chat 禁用，Agent 沿用 DSH 权限 |
+| 会话内切换 Chat 和 Agent | 不支持 | 不支持 | 支持，预设仍为标准模式 |
+
+npm 发布版 `0.1.7` 在 Chat 下禁用所有工具。[开发版](#从源码安装开发版)允许 Chat 使用 DSH 提供的联网工具，并在内置聊天模式下隐藏切换按钮。该变化也适用于已保存的 Chat 会话，升级前请检查 DSH 的联网设置。
+
+### 依赖升级示例
+
+1. **Chat**　根据会话中提供的迁移指南，分析可能影响项目的变更。
+2. **Agent**　检查受影响的调用点，修改代码并运行测试。
+3. **Chat**　根据已有的测试结果评估升级风险。
 
 ![在 DSH Web 的同一会话中切换 Chat 与 Agent，输入框中的草稿始终保留](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/main/.github/assets/autonomy-demo.gif)
 
-*Chat → Agent → Chat，全程沿用同一个会话，未发送的草稿始终保留。*
-
-| 模式 | 适合做什么 | 行为 |
-| --- | --- | --- |
-| **Chat** | 提问、搜索资料、阅读链接 | 只允许 DSH 提供的联网搜索和网页读取工具，禁止调用文件、终端和其他工具。 |
-| **Agent** | 调查问题、修改文件、执行命令 | 使用 DSH 原有的工具和自动执行流程，遵循现有权限策略。 |
+切换时保留对话历史和未发送的草稿。
 
 [快速开始](#快速开始) · [配置](#配置) · [兼容性](#兼容性) · [故障排查](#故障排查)
 
 ## 快速开始
 
-需要已配置好的 DeepSeek Harness，以及 Node.js `^22.19.0 || >=24.0.0`。将插件安装到 Web profile（配置方案）中，然后启动 DSH Web：
+先配置好 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)，并确认 Node.js 版本符合[当前 DSH 的要求](#兼容性)。以下命令会将 **npm 发布版**安装到 Web profile，然后启动 DSH Web。
 
 ```sh
 npx @deepseek-ai/dsh plugin --profile web add dsh-autonomy
 npx @deepseek-ai/dsh web
 ```
 
-这些命令通过 `npx` 调用官方 CLI，无需全局安装 `dsh`。安装命令会同时添加插件的服务端功能和 Web 控件。
+无需全局安装 `dsh`。如果 DSH Web 已在运行，先用 `Ctrl+C` 停止，再执行上面的命令。
 
-如果 DSH Web 已在运行，用 `Ctrl+C` 停止后重新启动，让它加载插件。
-
-在 DSH 0.3 的新会话中先选**标准模式**，再点击输入框上方的 **Chat** 或 **Agent**。也可以输入斜杠命令：
+在 DSH 0.3 中，新建会话时选择**标准模式**。插件默认为 **Agent**。如需从 Chat 开始，在发送第一条消息前切换即可。输入框上方的按钮和以下命令作用相同。
 
 ```text
 /autonomy chat
 /autonomy agent
 ```
 
-默认模式为 **Agent**。每个会话独立保存自己的选择，刷新页面、重启 DSH 或恢复会话后仍然保留；通过 fork 派生的会话会继承其历史中记录的模式。切换时，模型、预设、对话历史和未发送的草稿都保持不变。
+插件按会话保存模式。刷新页面、重启 DSH 或恢复会话后，已保存的模式仍然有效。派生会话（fork）继承其历史中记录的模式。切换时保持当前模型和 DSH 预设不变。
 
-任务进行中也可以切换。切换会立即影响尚未通过执行检查的工具调用。
+切换到 Chat 后，新的限制适用于尚未通过执行检查的工具调用。已开始的操作可能继续执行，已有修改不会回滚。如需取消当前回合，请使用 DSH 的 **Stop** 按钮。
 
-> **已经开始的操作：** 切到 Chat 后，已经开始执行的工具仍可完成，之前产生的修改也不会回滚。如果要取消当前回合，请使用 DSH 的 **Stop** 控件。
-
-<details>
-<summary>从本地源码安装</summary>
+### 从源码安装开发版
 
 需要 pnpm `11.7.0`。将 `/absolute/path/to/dsh-autonomy` 替换为克隆后的项目目录绝对路径。
 
@@ -62,11 +66,9 @@ npx @deepseek-ai/dsh plugin --profile web add /absolute/path/to/dsh-autonomy
 npx @deepseek-ai/dsh web
 ```
 
-</details>
-
 ## 工作原理
 
-Chat 只保留 DSH 已提供的 `web_search` 和 `web_fetch`。模型只能看到可用的这两项工具，调用其他工具时也会被拦截。如果两项都不可用，Chat 仍能用已有信息回答。插件不会为了联网而打开代码执行工具（`run_code`）。
+开发版的 Chat 仅允许 `web_search` 和 `web_fetch`。插件从模型请求中移除其他工具的定义，并在执行时拦截对这些工具的调用，包括 `run_code`。如果 DSH 未提供联网工具，模型仍可基于已有上下文回答。
 
 Agent 模式恢复 DSH 原有的工具访问和自动执行流程。两种模式都遵循 DSH 现有的沙箱和权限策略。
 
@@ -94,16 +96,16 @@ Agent 模式恢复 DSH 原有的工具访问和自动执行流程。两种模式
 
 ## 兼容性
 
-`dsh-autonomy 0.1.7` 支持 DSH 0.3.0-rc.2 和 rc.3。DSH 0.3 需要 Node.js 24.22.3 及以上的 24.x 版本，或 26.13.1 及以上版本。此前适配的 DSH 版本见[更新日志](CHANGELOG.md)。
+插件要求 Node.js `^22.19.0 || >=24.0.0`。DSH 0.3 对 Node.js 的要求更高，请使用 24.22.3 及以上的 24.x 版本，或 26.13.1 及以上版本。`dsh-autonomy 0.1.7` 和开发版均支持 DSH 0.3.0-rc.2 和 rc.3。此前适配的 DSH 版本见[更新日志](CHANGELOG.md)。
 
-DSH 0.3 的**聊天模式**适合只聊天、查资料。它无法在对话开始后切换到标准模式，因此插件会隐藏切换按钮。插件命令也无法突破官方预设的权限。
+内置聊天模式下，`/autonomy agent` 无法启用工作区工具。如果会话已开始，需要新建标准模式会话才能使用这些工具。
 
 <details>
-<summary>查看标准模式和官方聊天模式下的按钮位置</summary>
+<summary>开发版在两种预设下的界面</summary>
 
-| 标准模式，显示切换按钮 | 官方聊天模式，隐藏切换按钮 |
+| 标准模式，显示切换按钮 | 内置聊天模式，隐藏切换按钮 |
 | --- | --- |
-| ![标准模式下选中 Chat](.github/assets/standard-chat.png) | ![官方聊天模式下没有重复的按钮](.github/assets/native-chat.png) |
+| ![标准模式下选中 Chat](.github/assets/standard-chat.png) | ![内置聊天模式下的输入框](.github/assets/native-chat.png) |
 
 </details>
 
