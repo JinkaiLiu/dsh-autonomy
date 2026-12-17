@@ -1,13 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import {
   apply,
+  AutonomyToggle,
   type AutonomyClientContext,
   type AutonomyToggleInjected,
+  type AutonomyToggleProps,
 } from '../src/client/index.tsx'
 
 type SessionId = string
 
 describe('Web client registration', () => {
+  it('hides both buttons only in native Chat and follows preset changes', () => {
+    let preset: string | null | undefined
+    const render = () => AutonomyToggle({
+      useProjection: ((key: string) => key === 'autonomy' ? { mode: 'chat' } : preset) as AutonomyToggleProps['useProjection'],
+      setMode: async () => null,
+    })
+    expect(render()).not.toBeNull() // Hosts without presets
+    preset = null // Imported session with no selection yet
+    expect(render()).not.toBeNull()
+    preset = 'chat'
+    expect(render()).toBeNull()
+    preset = 'standard'
+    expect(render()).not.toBeNull()
+  })
+
   it('mounts above the composer and dispatches the session command', async () => {
     let slotName: string | undefined
     let registration: {
