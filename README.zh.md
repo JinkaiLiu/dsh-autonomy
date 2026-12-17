@@ -5,51 +5,59 @@
 
 [English](README.md) | 简体中文
 
-**先查资料，再动手改代码。一个会话就够了。**
+**想聊就聊，想动手就动手。随时切换，不用另开会话。**
 
-在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的**标准模式**中，用 **Chat** 查文档、读链接、讨论方案。想好后点 **Agent**，说一句「按刚才的方案改吧」。想再讨论，随时切回 Chat，无需重新交代背景。
+## 官方已经有聊天模式了，为什么还要装这个插件？
 
-> **开发版说明**　npm 上的 0.1.7 仍会在 Chat 中禁止所有工具。此分支允许 Chat 按需联网，也适用于之前保存为 Chat 的会话。安装前请检查 DSH 的联网设置。
+如果只想聊天、查资料，用 DeepSeek Harness（DSH）的[官方聊天模式](https://deepseek-harness.github.io/deepseek-harness/guide/deepseek-chat-import#聊天模式)就够了。可要是聊到一半，你想说「就按这个方案改吧」呢？
+
+DSH 0.3 在对话开始后就固定了模式。选了聊天模式，AI 没法接着改代码。选了标准模式，哪怕你还在讨论方案，AI 也可能在现有权限下读取文件、运行命令。
+
+**装上 `dsh-autonomy`，你就能决定什么时候让 AI 动手。** 用标准模式开始会话。点 **Chat**，AI 就不能再用工具读写文件、运行命令。点 **Agent**，恢复 DSH 允许的工具。切回 Chat，刚才的讨论和工作结果都还在。
+
+| 你想做什么 | 官方聊天模式 | 官方标准模式 | 标准模式 + 插件 |
+| --- | --- | --- | --- |
+| 查文档、读链接 | 可以 | 可以 | Chat 和 Agent 都可以（开发版） |
+| 讨论时禁止 AI 读写文件、运行命令 | 已禁止 | 取决于权限设置 | 点 **Chat** |
+| 聊完直接改代码、跑测试 | 需要另开标准会话 | 在权限范围内执行 | 点 **Agent**，继续当前会话 |
+
+> **版本提示**　npm 上的 **0.1.7** 已支持切换，但 Chat 会禁用所有工具。要在 Chat 中联网，请[从源码安装开发版](#从源码安装开发版)。开发版还会在官方聊天模式下隐藏按钮。升级前请检查 DSH 的联网设置，已保存的 Chat 会话也会获得可用的联网工具。
+
+## 在同一段对话里试试
+
+1. **Chat**　「读一下这个库的升级指南，哪些改动可能影响我们？」
+2. **Agent**　「对照刚才的指南检查项目，改掉不兼容的地方，再跑测试。」
+3. **Chat**　「根据刚才的测试结果，帮我权衡一下现在上线和下周上线的风险。」
 
 ![在 DSH Web 的同一会话中切换 Chat 与 Agent，输入框中的草稿始终保留](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/main/.github/assets/autonomy-demo.gif)
 
-*Chat → Agent → Chat，全程沿用同一个会话，未发送的草稿始终保留。*
-
-| 模式 | 适合做什么 | 行为 |
-| --- | --- | --- |
-| **Chat** | 提问、搜索资料、阅读链接 | 只允许 DSH 提供的联网搜索和网页读取工具，禁止调用文件、终端和其他工具。 |
-| **Agent** | 调查问题、修改文件、执行命令 | 使用 DSH 原有的工具和自动执行流程，遵循现有权限策略。 |
+*Chat → Agent → Chat，连输入框里没发出去的草稿都会保留。*
 
 [快速开始](#快速开始) · [配置](#配置) · [兼容性](#兼容性) · [故障排查](#故障排查)
 
 ## 快速开始
 
-需要已配置好的 DeepSeek Harness，以及 Node.js `^22.19.0 || >=24.0.0`。将插件安装到 Web profile（配置方案）中，然后启动 DSH Web：
+先配置好 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)，并确认 Node.js 版本符合[当前 DSH 的要求](#兼容性)。以下命令会将 **npm 发布版**安装到 Web profile，然后启动 DSH Web。
 
 ```sh
 npx @deepseek-ai/dsh plugin --profile web add dsh-autonomy
 npx @deepseek-ai/dsh web
 ```
 
-这些命令通过 `npx` 调用官方 CLI，无需全局安装 `dsh`。安装命令会同时添加插件的服务端功能和 Web 控件。
+无需全局安装 `dsh`。如果 DSH Web 已在运行，先用 `Ctrl+C` 停止，再执行上面的命令。
 
-如果 DSH Web 已在运行，用 `Ctrl+C` 停止后重新启动，让它加载插件。
-
-在 DSH 0.3 的新会话中先选**标准模式**，再点击输入框上方的 **Chat** 或 **Agent**。也可以输入斜杠命令：
+在 DSH 0.3 的新会话中先选**标准模式**。插件默认选中 **Agent**，如果想先讨论，请在发送第一条消息前点击输入框上方的 **Chat**。也可以使用斜杠命令。
 
 ```text
 /autonomy chat
 /autonomy agent
 ```
 
-默认模式为 **Agent**。每个会话独立保存自己的选择，刷新页面、重启 DSH 或恢复会话后仍然保留；通过 fork 派生的会话会继承其历史中记录的模式。切换时，模型、预设、对话历史和未发送的草稿都保持不变。
+每个会话都会记住自己的选择，刷新页面、重启 DSH 或恢复会话后仍然有效。通过 fork 派生的会话会继承其历史中记录的选择。切换按钮不会更换模型或 DSH 预设。
 
-任务进行中也可以切换。切换会立即影响尚未通过执行检查的工具调用。
+> **想中断当前任务，请点 Stop。** 切到 Chat 会拦截尚未通过执行检查的非联网工具调用。已经开始的操作仍可完成，之前的修改也不会回滚。
 
-> **已经开始的操作：** 切到 Chat 后，已经开始执行的工具仍可完成，之前产生的修改也不会回滚。如果要取消当前回合，请使用 DSH 的 **Stop** 控件。
-
-<details>
-<summary>从本地源码安装</summary>
+### 从源码安装开发版
 
 需要 pnpm `11.7.0`。将 `/absolute/path/to/dsh-autonomy` 替换为克隆后的项目目录绝对路径。
 
@@ -61,8 +69,6 @@ pnpm run build
 npx @deepseek-ai/dsh plugin --profile web add /absolute/path/to/dsh-autonomy
 npx @deepseek-ai/dsh web
 ```
-
-</details>
 
 ## 工作原理
 
@@ -94,9 +100,9 @@ Agent 模式恢复 DSH 原有的工具访问和自动执行流程。两种模式
 
 ## 兼容性
 
-`dsh-autonomy 0.1.7` 支持 DSH 0.3.0-rc.2 和 rc.3。DSH 0.3 需要 Node.js 24.22.3 及以上的 24.x 版本，或 26.13.1 及以上版本。此前适配的 DSH 版本见[更新日志](CHANGELOG.md)。
+插件要求 Node.js `^22.19.0 || >=24.0.0`。DSH 0.3 对 Node.js 的要求更高，请使用 24.22.3 及以上的 24.x 版本，或 26.13.1 及以上版本。`dsh-autonomy 0.1.7` 和开发版均支持 DSH 0.3.0-rc.2 和 rc.3。此前适配的 DSH 版本见[更新日志](CHANGELOG.md)。
 
-DSH 0.3 的**聊天模式**适合只聊天、查资料。它无法在对话开始后切换到标准模式，因此插件会隐藏切换按钮。插件命令也无法突破官方预设的权限。
+如果已经在官方聊天模式中发送了第一条消息，`/autonomy agent` 也无法让这个会话获得工作区工具。请新建标准模式会话。
 
 <details>
 <summary>查看标准模式和官方聊天模式下的按钮位置</summary>
