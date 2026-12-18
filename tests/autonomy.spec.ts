@@ -110,6 +110,7 @@ async function createAgent(
   ctx: Context,
   id: string,
   seed?: readonly SessionEvent[],
+  parent?: object,
 ): Promise<Agent> {
   const session = await createSession(ctx, id, seed)
   const agent = {
@@ -123,7 +124,7 @@ async function createAgent(
   } as unknown as Agent
   let scoped!: Context
   await ctx.plugin(Object.assign((inner: Context) => {
-    scoped = createScope(inner, agent).ctx
+    scoped = createScope(inner, agent, { parent }).ctx
   }, { inject: ['tools'] }))
   ;(agent as Agent & { ctx: Context }).ctx = scoped
   ctx.agents.enter(agent)
@@ -257,6 +258,42 @@ describe('Chat and Agent behavior', () => {
     const result = await executeProbe(ctx, agent)
     expect(result.isError).toBe(true)
     expect(result.content).toEqual([{ type: 'text', text: `Error: ${DEFAULT_DENY_MESSAGE}` }])
+  })
+
+  it('records a silent success for repeated selections, including after reload', async () => {
+    const ctx = await setup()
+    const agent = await createAgent(ctx, 'markers')
+    const first = await command(ctx, agent, 'chat')
+    expect(first?.result).toMatchObject({ kind: 'success', text: expect.any(String) })
+    const restored = await createAgent(ctx, 'markers-restored', eventsOf(agent.session))
+    expect((await command(ctx, restored, 'chat'))?.result.text).toBeUndefined()
+    expect((await command(ctx, restored, 'agent'))?.result.text).toBeTruthy()
+    expect(foldAutonomyMode(eventsOf(restored.session))).toBe('agent')
+  })
+
+  it.skipIf(!registryTools)('preserves web tools inherited from the Standard preset', async () => {
+    const ctx = await setup()
+    const preset = {}
+    await ctx.plugin(Object.assign((inner: Context) => {
+      const owner = createScope(inner, preset).ctx
+      for (const name of ['web_fetch', 'read']) {
+        owner.tools.register(defineTool({
+          name, description: 'Preset tool', parameters: {},
+          output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+          execute: async () => 'ok',
+        }))
+      }
+    }, { inject: ['tools'] }))
+    const agent = await createAgent(ctx, 'preset-web', undefined, preset)
+    expect(ctx.tools.get('web_fetch')).toBeUndefined()
+    expect(ctx.tools.get('web_fetch', agent)).toBeDefined()
+    await command(ctx, agent, 'chat')
+    await boundary(ctx, agent)
+    expect((await assembly(ctx, agent)).tools.map(t => t.name)).toEqual(['web_fetch'])
+    expect((await executeTool(ctx, agent, 'web_fetch')).isError).toBe(false)
+    expect((await executeTool(ctx, agent, 'read')).isError).toBe(true)
+    await command(ctx, agent, 'agent')
+    expect((await executeTool(ctx, agent, 'read')).isError).toBe(false)
   })
 
   it('keeps only web tools in Chat, including preset-local tools, and restores Agent', async () => {

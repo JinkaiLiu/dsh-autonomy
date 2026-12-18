@@ -18,8 +18,8 @@ type CommandResult =
 /** Minimal client surface shared by the rc runtime and alpha Session Controller. */
 export interface AutonomyClientContext {
   slots: {
-    inject: (name: 'conversation.input.dock', mount: () => unknown) => unknown
-    register: (
+    inject: (name: 'conversation.input.dock' | 'conversation.chat.commandview', mount: () => unknown) => unknown
+    register(
       options: {
         name: 'conversation.input.dock'
         id: string
@@ -28,7 +28,12 @@ export interface AutonomyClientContext {
         inject: (sessionId: SessionId) => AutonomyToggleInjected
       },
       component: typeof AutonomyToggle,
-    ) => unknown
+    ): unknown
+    register(options: {
+      name: 'conversation.chat.commandview'
+      key: 'autonomy'
+      id: string
+    }, component: typeof ModeMarker): unknown
   }
   sessions: {
     binding: (sessionId: SessionId) => {
@@ -168,8 +173,56 @@ function ModeSwitch({ selected, setMode }: AutonomyToggleInjected & { selected: 
   )
 }
 
+interface ModeCommand {
+  args: string | null
+  outcome: { kind: 'success' | 'error'; text?: string } | null
+}
+
+const rule: CSSProperties = {
+  flex: 1,
+  maxWidth: 96,
+  borderTop: '1px solid var(--dsw-alias-border-l2-darkmode-thin, currentColor)',
+}
+
+/** Replace only /autonomy rows. Use the recorded selection, never today's
+ * projection: each marker must stay put when the user switches again. */
+export function ModeMarker({ node }: { node: ModeCommand }) {
+  const { outcome } = node
+  if (!outcome) return null
+  if (outcome.kind === 'error') return <span style={styles.error} role="status">{outcome.text}</span>
+  // No-op selections have no text. Earlier versions recorded the target
+  // but not the previous mode, so only label the destination.
+  if (!outcome.text) return null
+  const mode = node.args?.trim().toLowerCase()
+  if (mode !== 'chat' && mode !== 'agent') return <span>{outcome.text}</span>
+  const label = mode === 'chat' ? 'Chat' : 'Agent'
+  return (
+    <div
+      data-autonomy-marker={mode}
+      role="separator"
+      aria-label={label}
+      title={outcome.text}
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        gap: 12, padding: '6px 0', fontSize: 12, lineHeight: '18px',
+        color: 'var(--dsw-alias-label-secondary, inherit)',
+      }}
+    >
+      <span style={rule} />
+      <span>→ {label}</span>
+      <span style={rule} />
+    </div>
+  )
+}
+
 /** Register the toggle on its own right-aligned row above the composer card. */
 export function apply(ctx: AutonomyClientContext): void {
+  // The host mounts this keyed slot only on clients with command rows.
+  ctx.slots.inject('conversation.chat.commandview', () => ctx.slots.register({
+    name: 'conversation.chat.commandview',
+    key: 'autonomy',
+    id: 'autonomy-history',
+  }, ModeMarker))
   const sessions = ctx.sessions
   ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock',

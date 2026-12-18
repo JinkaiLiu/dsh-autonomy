@@ -2,6 +2,14 @@
 
 All notable changes to `dsh-autonomy` are documented here.
 
+## Unreleased
+
+- Show a compact Chat or Agent marker at the corresponding command in the
+  conversation history on clients with command renderers. Repeating the
+  current mode no longer adds a transition.
+- Preserve web tools inherited from DSH's Standard preset. In 0.2.0, Chat
+  could hide both tools even when the preset provided them.
+
 ## 0.2.0 - 2026-12-17
 
 ### Changed
