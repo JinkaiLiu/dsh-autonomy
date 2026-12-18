@@ -30,11 +30,11 @@ Switch back to Chat to discuss the findings. The results stay in the conversatio
 
 On clients that support custom command rendering, a marker shows where each switch took effect. A switch changes which tools can run next. It does not cancel work already in progress.
 
-![Chat reads a page title, Agent updates the link text in a local file, then Chat reviews the change](.github/assets/autonomy-demo.gif)
+![Chat reads a page title, Agent updates the link text in a local file, then Chat reviews the change](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/v0.2.1/.github/assets/autonomy-demo.gif)
 
-[Watch the MP4 (22 seconds)](.github/assets/autonomy-demo.mp4) · Recorded in DSH Web 0.3.0-rc.4 with scripted model responses. DSH fetched the live page and edited the file in a sample workspace.
+[Watch the MP4 (22 seconds)](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/v0.2.1/.github/assets/autonomy-demo.mp4) · Recorded in DSH Web 0.3.0-rc.4 with scripted model responses. DSH fetched the live page and edited the file in a sample workspace.
 
-> This demo uses an unreleased build. The npm release (0.2.0) does not include the markers and can hide web tools in DSH 0.3 Standard sessions. See [PR #18](https://github.com/JinkaiLiu/dsh-autonomy/pull/18).
+**Version 0.2.1** restores web search and link reading in Standard sessions where 0.2.0 hid those tools. It also marks mode changes in the conversation. Use the commands below to upgrade.
 
 [Quick start](#quick-start) · [Configuration](#configuration) · [Compatibility](#compatibility) · [Troubleshooting](#troubleshooting)
 
@@ -108,7 +108,7 @@ Changing `defaultMode` keeps existing sessions' saved selections. Customizing th
 
 ## Compatibility
 
-The plugin requires Node.js `^22.19.0 || >=24.0.0`. DSH 0.3 has stricter requirements, so use Node.js 24.22.3+ in the 24.x line or 26.13.1+. `dsh-autonomy 0.2.0` supports DSH 0.3.0-rc.2 and rc.3. See the [changelog](CHANGELOG.md) for earlier releases.
+The plugin requires Node.js `^22.19.0 || >=24.0.0`. DSH 0.3 has stricter requirements, so use Node.js 24.22.3+ in the 24.x line or 26.13.1+. `dsh-autonomy 0.2.1` supports DSH 0.3.0-rc.2, rc.3 and rc.4. See the [changelog](CHANGELOG.md) for earlier releases.
 
 The plugin hides the switch in DSH’s built-in Chat mode. Running `/autonomy agent` in that session cannot change its preset to Standard.
 
@@ -138,7 +138,7 @@ Scheduled CI also checks the exact versions published under DSH's `latest`, `nex
 | Symptom | What to check |
 | --- | --- |
 | The switch is missing | Check that you are in Standard mode and installed into the `web` profile. Restart DSH Web and refresh the browser. |
-| Chat cannot search or read a link | Check that you have version 0.2.0 or later and verify DSH's search and fetch providers, credentials and preset. Presets that expose only code execution cannot browse in Chat. |
+| Chat cannot search or read a link | If you use 0.2.0, upgrade to 0.2.1. Check DSH's search and fetch providers, credentials and preset. Presets that expose only code execution cannot browse in Chat. |
 | `unknown command: /autonomy` | The browser control loaded but the host plugin did not. Stop old DSH processes and restart the same profile. |
 | The default port is occupied | Stop the older process or use `npx @deepseek-ai/dsh web --port 3081`. |
 | A GitHub-source install asks for build approval | Allow the package's `prepare` script in that profile, or install the prebuilt npm release. |

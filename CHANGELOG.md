@@ -2,7 +2,7 @@
 
 All notable changes to `dsh-autonomy` are documented here.
 
-## Unreleased
+## 0.2.1 - 2026-12-18
 
 - Show a compact Chat or Agent marker at the corresponding command in the
   conversation history on clients with command renderers. Repeating the
