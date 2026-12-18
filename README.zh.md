@@ -30,11 +30,11 @@
 
 支持自定义命令展示的 DSH 客户端会在对话中标出每次切换的位置。标记表示从这里开始限制或恢复工具访问，已经开始的操作仍可能继续。
 
-![先用 Chat 读取网页标题，切到 Agent 修改本地链接文字，再切回 Chat 查看改动](.github/assets/autonomy-demo.gif)
+![先用 Chat 读取网页标题，切到 Agent 修改本地链接文字，再切回 Chat 查看改动](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/v0.2.1/.github/assets/autonomy-demo.gif)
 
-[观看 MP4（约 22 秒）](.github/assets/autonomy-demo.mp4) · DSH Web 0.3.0-rc.4 实录。模型回复由脚本提供，网页读取和文件修改由 DSH 实际执行。
+[观看 MP4（约 22 秒）](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/v0.2.1/.github/assets/autonomy-demo.mp4) · DSH Web 0.3.0-rc.4 实录。模型回复由脚本提供，网页读取和文件修改由 DSH 实际执行。
 
-> 演示使用的是未发布版本。npm 0.2.0 尚无上述标记，在 DSH 0.3 的标准模式下也可能无法使用联网工具。详见 [PR #18](https://github.com/JinkaiLiu/dsh-autonomy/pull/18)。
+**0.2.1 更新**　修复了 0.2.0 在 DSH 标准模式下可能误拦截联网搜索和网页读取的问题，并在对话中标出模式切换的位置。使用下方命令即可从旧版升级。
 
 [快速开始](#快速开始) · [配置](#配置) · [兼容性](#兼容性) · [故障排查](#故障排查)
 
@@ -108,7 +108,7 @@ Agent 模式恢复 DSH 原有的工具访问和自动执行流程。两种模式
 
 ## 兼容性
 
-插件要求 Node.js `^22.19.0 || >=24.0.0`。DSH 0.3 对 Node.js 的要求更高，请使用 24.22.3 及以上的 24.x 版本，或 26.13.1 及以上版本。`dsh-autonomy 0.2.0` 支持 DSH 0.3.0-rc.2 和 rc.3。此前适配的 DSH 版本见[更新日志](CHANGELOG.md)。
+插件要求 Node.js `^22.19.0 || >=24.0.0`。DSH 0.3 对 Node.js 的要求更高，请使用 24.22.3 及以上的 24.x 版本，或 26.13.1 及以上版本。`dsh-autonomy 0.2.1` 支持 DSH 0.3.0-rc.2、rc.3 和 rc.4。此前适配的 DSH 版本见[更新日志](CHANGELOG.md)。
 
 在 DSH 的内置聊天模式下，插件会隐藏切换按钮。`/autonomy agent` 也无法将这个会话改为标准模式。
 
@@ -138,7 +138,7 @@ Agent 模式恢复 DSH 原有的工具访问和自动执行流程。两种模式
 | 现象 | 排查方法 |
 | --- | --- |
 | 没有出现切换控件 | 确认使用的是标准模式，且插件已安装到 `web` profile。重启 DSH Web 后刷新浏览器。 |
-| Chat 无法搜索或读取链接 | 确认插件版本为 0.2.0 或更高，并检查 DSH 的搜索和网页读取服务、凭据及预设。只提供代码执行工具的预设无法在 Chat 中联网。 |
+| Chat 无法搜索或读取链接 | 如果使用 0.2.0，请先升级到 0.2.1，再检查 DSH 的搜索和网页读取服务、凭据及预设。只提供代码执行工具的预设无法在 Chat 中联网。 |
 | `unknown command: /autonomy` | 浏览器控件已加载，但服务端插件未加载。停止旧 DSH 进程，再用相同 profile 启动。 |
 | 默认端口被占用 | 停止旧进程，或使用 `npx @deepseek-ai/dsh web --port 3081` 更换端口。 |
 | 从 GitHub 源码安装时要求构建授权 | 在对应 profile 中允许本包的 `prepare` 脚本，或改用已构建好的 npm 版本。 |
