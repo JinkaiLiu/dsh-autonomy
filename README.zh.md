@@ -24,9 +24,17 @@
 | 标准模式 | 能否读取项目文件取决于 DSH 的权限设置 | 在当前会话中检查 |
 | 标准模式 + 插件 | 选 **Chat**，只查资料，不读项目文件 | 切到 **Agent**，直接检查刚才提到的接口 |
 
-![在 DSH Web 的同一会话中切换 Chat 与 Agent，输入框中的草稿始终保留](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/main/.github/assets/autonomy-demo.gif)
-
 检查完成后，可以切回 Chat，结合检查结果讨论升级方案。对话历史和未发送的草稿都会保留。
+
+### 会话中的切换记录
+
+支持自定义命令展示的 DSH 客户端会在对话中标出每次切换的位置。标记表示从这里开始限制或恢复工具访问，已经开始的操作仍可能继续。
+
+![先用 Chat 读取网页标题，切到 Agent 修改本地链接文字，再切回 Chat 查看改动](.github/assets/autonomy-demo.gif)
+
+[观看 MP4（约 22 秒）](.github/assets/autonomy-demo.mp4) · DSH Web 0.3.0-rc.4 实录。模型回复由脚本提供，网页读取和文件修改由 DSH 实际执行。
+
+> 演示使用的是未发布版本。npm 0.2.0 尚无上述标记，在 DSH 0.3 的标准模式下也可能无法使用联网工具。详见 [PR #18](https://github.com/JinkaiLiu/dsh-autonomy/pull/18)。
 
 [快速开始](#快速开始) · [配置](#配置) · [兼容性](#兼容性) · [故障排查](#故障排查)
 
