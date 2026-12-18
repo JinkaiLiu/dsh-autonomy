@@ -24,9 +24,17 @@ You’re reading a migration guide and notice that the next release drops a meth
 | Standard | File access depends on DSH permissions | Check the project in this session |
 | Standard with dsh-autonomy | Select **Chat** to keep project files off limits | Switch to **Agent** in the same session |
 
-![Switch from Chat to Agent and back in DSH Web while keeping the same draft](https://raw.githubusercontent.com/JinkaiLiu/dsh-autonomy/main/.github/assets/autonomy-demo.gif)
-
 Switch back to Chat to discuss the findings. The results stay in the conversation, and any unsent text stays in the input box.
+
+### Mode changes in the conversation
+
+On clients that support custom command rendering, a marker shows where each switch took effect. A switch changes which tools can run next. It does not cancel work already in progress.
+
+![Chat reads a page title, Agent updates the link text in a local file, then Chat reviews the change](.github/assets/autonomy-demo.gif)
+
+[Watch the MP4 (22 seconds)](.github/assets/autonomy-demo.mp4) · Recorded in DSH Web 0.3.0-rc.4 with scripted model responses. DSH fetched the live page and edited the file in a sample workspace.
+
+> This demo uses an unreleased build. The npm release (0.2.0) does not include the markers and can hide web tools in DSH 0.3 Standard sessions. See [PR #18](https://github.com/JinkaiLiu/dsh-autonomy/pull/18).
 
 [Quick start](#quick-start) · [Configuration](#configuration) · [Compatibility](#compatibility) · [Troubleshooting](#troubleshooting)
 

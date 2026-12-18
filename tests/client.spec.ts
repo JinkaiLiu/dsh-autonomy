@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   apply,
   AutonomyToggle,
+  ModeMarker,
   type AutonomyClientContext,
   type AutonomyToggleInjected,
   type AutonomyToggleProps,
@@ -123,5 +124,35 @@ describe('Web client registration', () => {
     await expect(controls?.setMode('agent')).resolves.toBe('unknown command: /autonomy')
     available = false
     await expect(controls?.setMode('chat')).resolves.toBe('session unavailable')
+  })
+})
+
+describe('mode history', () => {
+  it('registers a command renderer only for autonomy', () => {
+    const seen: string[] = []
+    apply({ slots: {
+      inject(name, mount) { if (name === 'conversation.chat.commandview') mount() },
+      register(options, component) {
+        expect(component).toBe(ModeMarker)
+        seen.push(options.key)
+      },
+    } } as AutonomyClientContext)
+    expect(seen).toEqual(['autonomy'])
+  })
+
+  it('renders the recorded destination for both modes and keeps the command detail', () => {
+    for (const mode of ['chat', 'agent']) {
+      const row = ModeMarker({ node: { args: ' ' + mode.toUpperCase(), outcome: { kind: 'success', text: 'detail' } } })
+      expect(row?.props).toMatchObject({ role: 'separator', 'data-autonomy-marker': mode, title: 'detail' })
+    }
+  })
+
+  it('never marks pending, failed, malformed or repeated selections', () => {
+    expect(ModeMarker({ node: { args: 'chat', outcome: null } })).toBeNull()
+    expect(ModeMarker({ node: { args: 'agent', outcome: { kind: 'success' } } })).toBeNull()
+    const failed = ModeMarker({ node: { args: 'chat', outcome: { kind: 'error', text: 'denied' } } })
+    expect(failed?.props).toMatchObject({ role: 'status', children: 'denied' })
+    const unknown = ModeMarker({ node: { args: null, outcome: { kind: 'success', text: 'detail' } } })
+    expect(unknown?.props.children).toBe('detail')
   })
 })

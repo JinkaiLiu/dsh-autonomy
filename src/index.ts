@@ -194,14 +194,28 @@ export function apply(ctx: Context, config?: Partial<Config>): void {
     if (state === undefined) return
     const previous = state.restriction
     if (effectiveMode(agent) === 'chat') {
-      // DSH rejects unknown and scope-local names in restrict(). Preset-local
-      // tools are already exempt from this inherited mask. Check global names
-      // again at step boundaries in case a provider loaded after the session.
-      const allow = CHAT_TOOLS.filter(name => ctx.tools.get(name) !== undefined)
-      const allowed = allow.join(',')
-      if (previous?.allowed === allowed) return
-      state.restriction = { allowed, dispose: agent.ctx.tools.restrict({ allow }) }
-      previous?.dispose()
+      // Standard in DSH 0.3 registers tools on a parent preset scope.
+      // An unscoped get() misses them, and a scoped get() can be masked by
+      // our previous restriction. Ask the registry to validate the allowlist.
+      // Legacy hosts only accept globally registered names.
+      const candidates = 'setRoot' in ctx.tools
+        ? [CHAT_TOOLS, ...CHAT_TOOLS.map(name => [name]), []]
+        : [CHAT_TOOLS.filter(name => ctx.tools.get(name) !== undefined)]
+      for (const allow of candidates) {
+        const allowed = allow.join(',')
+        if (previous?.allowed === allowed) return
+        try {
+          state.restriction = { allowed, dispose: agent.ctx.tools.restrict({ allow }) }
+        } catch (error) {
+          // A preset may supply only one web tool. Never relax another
+          // policy or discard our current mask on unexpected failures.
+          if (allow.length && error instanceof Error
+            && error.message.startsWith('tools.restrict() names unknown inherited tool')) continue
+          throw error
+        }
+        previous?.dispose()
+        return
+      }
       return
     }
     if (previous !== undefined) {
@@ -327,6 +341,9 @@ export function apply(ctx: Context, config?: Partial<Config>): void {
           return { kind: 'error', text: 'Usage: /autonomy <chat|agent>' }
         }
         instrument(agent)
+        // Preserve the command record (including explicit selection of the
+        // default). A silent success has no transition to show in history.
+        const changed = effectiveMode(agent) !== mode
         runtimeSelections.set(agent.session, { commandId, mode })
         try {
           syncRestriction(agent)
@@ -335,6 +352,7 @@ export function apply(ctx: Context, config?: Partial<Config>): void {
           syncRestriction(agent)
           throw cause
         }
+        if (!changed) return { kind: 'success' }
         if (mode === 'chat') {
           return {
             kind: 'success',
