@@ -89,9 +89,9 @@ async function setup(config: Partial<Config> | null = CONFIG): Promise<Context> 
   await installTools(ctx)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(CommandRuntime)
-  const autonomyFiber = config === null
-    ? await ctx.plugin(apply)
-    : await ctx.plugin(apply, config)
+  // Cordis 4.3.1 的预发布版等待后返回插件实例，卸载要保留原始句柄。
+  const autonomyFiber = config === null ? ctx.plugin(apply) : ctx.plugin(apply, config)
+  await autonomyFiber
   autonomyFibers.set(ctx, autonomyFiber)
   ctx.tools.register(defineTool({
     name: 'probe',
@@ -465,7 +465,7 @@ describe('Chat and Agent behavior', () => {
     await command(ctx, agent, 'chat')
     expect((await executeProbe(ctx, agent)).isError).toBe(true)
 
-    await autonomyFibers.get(ctx)?.dispose()
+    await autonomyFibers.get(ctx)!.dispose()
 
     expect((await assembly(ctx, agent)).tools.map(tool => tool.name)).toEqual(['probe'])
     expect((await executeProbe(ctx, agent)).isError).toBe(false)
@@ -510,10 +510,11 @@ describe('Chat and Agent behavior', () => {
     Object.defineProperty(ctx.systemPrompt, 'assemble', { configurable: true, writable: true, value: later })
     await command(ctx, agent, 'chat')
     expect((await assembly(ctx, agent)).tools).toEqual([])
-    await autonomyFibers.get(ctx)?.dispose()
+    await autonomyFibers.get(ctx)!.dispose()
     expect(Object.getOwnPropertyDescriptor(ctx.systemPrompt, 'assemble')?.value).toBe(later)
     expect((await assembly(ctx, agent)).tools.map(tool => tool.name)).toEqual(['probe'])
-    const reloaded = await ctx.plugin(apply, CONFIG)
+    const reloaded = ctx.plugin(apply, CONFIG)
+    await reloaded
     expect((await assembly(ctx, agent)).tools).toEqual([])
     expect((await assembly(ctx, agent)).variables.marker).toBe('preserved')
     await reloaded.dispose()
